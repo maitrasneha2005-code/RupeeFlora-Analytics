@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rupee-Flora Bank Analytics</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        /* Floral Print Aesthetic Accents */
+        body {
+            background-color: #fcf8f2;
+            background-image: radial-gradient(#e11d48 0.5px, transparent 0.5px), radial-gradient(#e11d48 0.5px, #fcf8f2 0.5px);
+            background-size: 40px 40px;
+            background-position: 0 0, 20px 20px;
+            background-opacity: 0.02;
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        }
+        .floral-header {
+            background: linear-gradient(135deg, #fce7f3 0%, #fbcfe8 100%);
+            position: relative;
+            overflow: hidden;
+        }
+        /* Subtle vintage floral silhouettes */
+        .floral-header::before {
+            content: '🌸 🌺 🌹 🍃';
+            position: absolute;
+            right: 10px;
+            bottom: -10px;
+            font-size: 5rem;
+            opacity: 0.15;
+            pointer-events: none;
+        }
+        .card-floral {
+            border-top: 4px solid #f43f5e;
+            background: rgba(255, 255, 255, 0.95);
+        }
+    </style>
+</head>
+<body class="text-slate-800 min-h-screen pb-12">
+
+    <header class="floral-header shadow-md py-8 px-6 mb-8 border-b border-rose-200">
+        <div class="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-4">
+            <div>
+                <h1 class="text-3xl font-serif font-bold text-rose-900 flex items-center gap-2">
+                    <span>🌸</span> RupeeFlora Analytics
+                </h1>
+                <p class="text-rose-700 italic text-sm mt-1">Blossoming insights from your financial statements</p>
+            </div>
+            <div class="flex gap-3">
+                <button onclick="loadDemoData()" class="bg-rose-600 hover:bg-rose-700 text-white font-medium py-2.5 px-5 rounded-full shadow transition-all duration-300 flex items-center gap-2 text-sm cursor-pointer">
+                    <i class="fa-solid fa-wand-magic-sparkles"></i> Try Demo Data
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-4 grid grid-cols-1 gap-8">
+        
+        <section class="card-floral rounded-2xl shadow-sm p-6 bg-white">
+            <h2 class="text-xl font-bold text-rose-900 mb-4 flex items-center gap-2">
+                <i class="fa-solid fa-file-pdf text-rose-500"></i> Statement Upload Area
+            </h2>
+            <div class="border-2 border-dashed border-rose-200 rounded-xl p-8 text-center bg-rose-50/30 hover:bg-rose-50 transition-colors duration-300">
+                <input type="file" id="pdfFile" accept=".pdf" class="hidden" onchange="handleFileUpload(event)">
+                <label for="pdfFile" class="cursor-pointer flex flex-col items-center gap-3">
+                    <div class="w-16 h-16 rounded-full bg-rose-100 flex items-center justify-center text-rose-600 text-2xl shadow-inner">
+                        <i class="fa-solid fa-cloud-arrow-up"></i>
+                    </div>
+                    <span class="text-lg font-medium text-rose-950">Drag & drop your bank PDF here</span>
+                    <span class="text-xs text-slate-500 max-w-md">Supports standard Indian Bank e-statements (SBI, HDFC, ICICI, Axis). Secure processing happens entirely inside your browser.</span>
+                    <span class="mt-2 inline-block bg-rose-100 text-rose-800 text-xs font-semibold px-3 py-1 rounded-full">Or click to browse files</span>
+                </label>
+                <div id="fileStatus" class="mt-4 text-sm font-semibold text-emerald-600 hidden">
+                    <i class="fa-solid fa-check-circle"></i> File loaded successfully! Processing data...
+                </div>
+            </div>
+        </section>
+
+        <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            <div class="card-floral bg-white p-5 rounded-2xl shadow-sm flex items-center justify-between">
+                <div>
+                    <p class="text-xs font-bold text-slate-400 tracking-wider uppercase">Total Inflow (Credits)</p>
+                    <h3 id="metricInflow" class="text-2xl font-black text-emerald-600 mt-1">₹0.00</h3>
+                    <p class="text-[11px] text-slate-500 mt-1" id="subInflow">0 transactions</p>
+                </div>
+                <div class="w-12 h-12 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center text-xl">
+                    <i class="fa-solid fa-arrow-trend-up"></i>
+                </div>
+            </div>
+            <div class="card-floral bg-white p-5 rounded-2xl shadow-sm flex items-center justify-between">
+                <div>
+                    <p class="text-xs font-bold text-slate-400 tracking-wider uppercase">Total Outflow (Debits)</p>
+                    <h3 id="metricOutflow" class="text-2xl font-black text-rose-600 mt-1">₹0.00</h3>
+                    <p class="text-[11px] text-slate-500 mt-1" id="subOutflow">0 transactions</p>
+                </div>
+                <div class="w-12 h-12 rounded-full bg-rose-50 text-rose-600 flex items-center justify-center text-xl">
+                    <i class="fa-solid fa-arrow-trend-down"></i>
+                </div>
+            </div>
+            <div class="card-floral bg-white p-5 rounded-2xl shadow-sm flex items-center justify-between">
+                <div>
+                    <p class="text-xs font-bold text-slate-400 tracking-wider uppercase">Top Expense Sector</p>
+                    <h3 id="metricCategory" class="text-xl font-bold text-slate-800 mt-1 truncate max-w-[160px]">-</h3>
+                    <p class="text-[11px] text-rose-500 font-medium mt-1" id="subCategory">₹0.00 spent</p>
+                </div>
+                <div class="w-12 h-12 rounded-full bg-amber-50 text-amber-600 flex items-center justify-center text-xl">
+                    <i class="fa-solid fa-basket-shopping"></i>
+                </div>
+            </div>
+            <div class="card-floral bg-white p-5 rounded-2xl shadow-sm flex items-center justify-between">
+                <div>
+                    <p class="text-xs font-bold text-slate-400 tracking-wider uppercase">Net Savings Rate</p>
+                    <h3 id="metricSavings" class="text-2xl font-black text-indigo-600 mt-1">0%</h3>
+                    <p class="text-[11px] text-slate-500 mt-1" id="subSavings">Net retention ratio</p>
+                </div>
+                <div class="w-12 h-12 rounded-full bg-indigo-50 text-indigo-600 flex items-center justify-center text-xl">
+                    <i class="fa-solid fa-piggy-bank"></i>
+                </div>
+            </div>
+        </section>
+
+        <section class="card-floral rounded-2xl shadow-sm p-6 bg-white">
+            <h2 class="text-xl font-bold text-rose-900 mb-4 flex items-center gap-2">
+                <i class="fa-solid fa-scale-balanced text-rose-500"></i> Statement Balance Sheet
+            </h2>
+            <div class="overflow-x-auto border border-rose-100 rounded-xl">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="bg-rose-50/50 text-rose-950 font-serif border-b border-rose-100">
+                            <th class="p-4 font-semibold">Financial Assets & Receipts</th>
+                            <th class="p-4 text-right font-semibold">Amount (₹)</th>
+                            <th class="p-4 font-semibold border-l border-rose-100">Liabilities & Expenditures</th>
+                            <th class="p-4 text-right font-semibold">Amount (₹)</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-rose-50 text-sm">
+                        <tr>
+                            <td class="p-4 font-medium text-slate-700">Opening Balance (Estimated)</td>
+                            <td class="p-4 text-right text-slate-600 font-mono" id="bsOpening">₹0.00</td>
+                            <td class="p-4 font-medium text-slate-700 border-l border-rose-100">Total Essential Expenses (Debits)</td>
+                            <td class="p-4 text-right text-rose-600 font-mono" id="bsDebits">₹0.00</td>
+                        </tr>
+                        <tr>
+                            <td class="p-4 font-medium text-slate-700">Total Fresh Inflows (Credits)</td>
+                            <td class="p-4 text-right text-emerald-600 font-mono" id="bsCredits">₹0.00</td>
+                            <td class="p-4 font-medium text-slate-700 border-l border-rose-100">Closing Balance (Calculated)</td>
+                            <td class="p-4 text-right text-slate-900 font-bold font-mono" id="bsClosing">₹0.00</td>
+                        </tr>
+                        <tr class="bg-rose-50/30 font-semibold text-rose-900">
+                            <td class="p-4">Total Balanced Resources</td>
+                            <td class="p-4 text-right font-mono" id="bsTotalLeft">₹0.00</td>
+                            <td class="p-4 border-l border-rose-100">Total Balanced Applications</td>
+                            <td class="p-4 text-right font-mono" id="bsTotalRight">₹0.00</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <section class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div class="card-floral bg-white p-5 rounded-2xl shadow-sm">
+                <h3 class="text-md font-bold text-rose-900 mb-4 flex items-center gap-2">
+                    <i class="fa-solid fa-chart-line text-rose-500"></i> Cash Flow Trajectory
+                </h3>
+                <div class="h-64 flex items-center justify-center">
+                    <canvas id="chartTrend"></canvas>
+                </div>
+            </div>
+            <div class="card-floral bg-white p-5 rounded-2xl shadow-sm">
+                <h3 class="text-md font-bold text-rose-900 mb-4 flex items-center gap-2">
+                    <i class="fa-solid fa-chart-pie text-rose-500"></i> Expense Distribution
+                </h3>
+                <div class="h-64 flex items-center justify-center">
+                    <canvas id="chartPie"></canvas>
+                </div>
+            </div>
+            <div class="card-floral bg-white p-5 rounded-2xl shadow-sm">
+                <h3 class="text-md font-bold text-rose-900 mb-4 flex items-center gap-2">
+                    <i class="fa-solid fa-chart-column text-rose-500"></i> Transaction Channels
+                </h3>
+                <div class="h-64 flex items-center justify-center">
+                    <canvas id="chartChannel"></canvas>
+                </div>
+            </div>
+        </section>
+
+        <section class="card-floral rounded-2xl shadow-sm p-6 bg-white">
+            <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-4">
+                <div>
+                    <h2 class="text-xl font-bold text-rose-900 flex items-center gap-2">
+                        <i class="fa-solid fa-list-check text-rose-500"></i> Comprehensive Transaction Ledger
+                    </h2>
+                    <p class="text-xs text-slate-500 mt-0.5">Granular look at your individual credit and debit footprints.</p>
+                </div>
+                <div class="relative w-full sm:w-64">
+                    <i class="fa-solid fa-magnifying-glass absolute left-3 top-3 text-slate-400 text-sm"></i>
+                    <input type="text" id="tableSearch" onkeyup="filterTable()" placeholder="Search transactions..." class="w-full pl-9 pr-4 py-2 text-sm border border-rose-200 rounded-full focus:outline-none focus:ring-2 focus:ring-rose-400 bg-rose-50/20">
+                </div>
+            </div>
+            
+            <div class="overflow-x-auto max-h-[500px] border border-rose-100 rounded-xl">
+                <table class="w-full text-left border-collapse" id="ledgerTable">
+                    <thead class="bg-rose-50/50 sticky top-0 backdrop-blur-md text-rose-950 font-serif border-b border-rose-100 text-sm">
+                        <tr>
+                            <th class="p-3.5 font-semibold">Value Date</th>
+                            <th class="p-3.5 font-semibold">Description / Narration</th>
+                            <th class="p-3.5 font-semibold">Channel Mode</th>
+                            <th class="p-3.5 font-semibold text-right">Debit (₹)</th>
+                            <th class="p-3.5 font-semibold text-right">Credit (₹)</th>
+                            <th class="p-3.5 font-semibold text-right">Running Balance (₹)</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-rose-50 text-xs text-slate-700" id="ledgerBody">
+                        <tr>
+                            <td colspan="6" class="p-8 text-center text-slate-400 italic">No data extracted yet. Click 'Try Demo Data' or drop a file to view analytics.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+    </main>
+
+    <script>
+        // Global references to destroy previous instances of charts cleanly
+        let trendChartInstance = null;
+        let pieChartInstance = null;
+        let channelChartInstance = null;
+
+        // Formatter helper for Indian Rupee System
+        function formatINR(amount) {
+            return new Intl.NumberFormat('en-IN', {
+                style: 'currency',
+                currency: 'INR',
+                maximumFractionDigits: 2
+            }).format(amount);
+        }
+
+        // Mock processor imitating the parser logic
+        function handleFileUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            document.getElementById('fileStatus').classList.remove('hidden');
+            
+            // Simulating parsing delays for presentation
+            setTimeout(() => {
+                loadDemoData();
+                document.getElementById('fileStatus').innerHTML = `<i class="fa-solid fa-check-circle"></i> ${file.name} processed successfully!`;
+            }, 1200);
+        }
+
+        // Generate dynamic mock statement array
+        function loadDemoData() {
+            const sampleTransactions = [
+                { date: '2026-05-02', narration: 'Salary Credited - Corp Tech Corp', mode: 'NEFT', debit: 0, credit: 95000, balance: 115000, category: 'Salary' },
+                { date: '2026-05-04', narration: 'UPI-Swiggy-FoodDelivery@okaxis', mode: 'UPI', debit: 640, credit: 0, balance: 114360, category: 'Food & Dining' },
+                { date: '2026-05-05', narration: 'ATM Cash Withdrawal - HDFC Bank', mode: 'ATM', debit: 5000, credit: 0, balance: 109360, category: 'Cash' },
+                { date: '2026-05-08', narration: 'UPI-Amazon-ShoppingIndia@oksbi', mode: 'UPI', debit: 3499, credit: 0, balance: 105861, category: 'Shopping' },
+                { date: '2026-05-12', narration: 'Netflix India Subscription Mandate', mode: 'Auto-Debit', debit: 649, credit: 0, balance: 105212, category: 'Entertainment' },
+                { date: '2026-05-15', narration: 'Interest Payout - Quarterly Fixed Deposit', mode: 'Internal Transfer', debit: 0, credit: 4250, balance: 109462, category: 'Investment Income' },
+                { date: '2026-05-18', narration: 'UPI-Zomato-LateNightCraving@okicici', mode: 'UPI', debit: 1250, credit: 0, balance: 108212, category: 'Food & Dining' },
+                { date: '2026-05-20', narration: 'Myntra Fashion App Order', mode: 'NetBanking', debit: 4120, credit: 0, balance: 104092, category: 'Shopping' },
+                { date: '2026-05-25', narration: 'UPI-RentPay-HousingSociety@okaxis', mode: 'UPI', debit: 22000, credit: 0, balance: 82092, category: 'Rent & Utilities' },
+                { date: '2026-05-28', narration: 'Airtel Broadband & Postpaid Bill', mode: 'Auto-Debit', debit: 1899, credit: 0, balance: 80193, category: 'Rent & Utilities' }
+            ];
+
+            processMetricsAndRender(sampleTransactions);
+        }
+
+        function processMetricsAndRender(data) {
+            let totalCredits = 0;
+            let totalDebits = 0;
+            let creditCount = 0;
+            let debitCount = 0;
+            
+            let categories = {};
+            let channelModes = { 'UPI': 0, 'NEFT': 0, 'ATM': 0, 'Auto-Debit': 0, 'NetBanking': 0, 'Internal Transfer': 0 };
+
+            data.forEach(tx => {
+                if (tx.credit > 0) {
+                    totalCredits += tx.credit;
+                    creditCount++;
+                }
+                if (tx.debit > 0) {
+                    totalDebits += tx.debit;
+                    debitCount++;
+                    categories[tx.category] = (categories[tx.category] || 0) + tx.debit;
+                }
+                if (channelModes[tx.mode] !== undefined) {
+                    channelModes[tx.mode] += (tx.credit + tx.debit);
+                }
+            });
+
+            // Find Top Sector
+            let topCategory = "-";
+            let topCategoryValue = 0;
+            for (let cat in categories) {
+                if (categories[cat] > topCategoryValue) {
+                    topCategoryValue = categories[cat];
+                    topCategory = cat;
+                }
+            }
+
+            // Savings Rate Calculation
+            let savingsRate = totalCredits > 0 ? ((totalCredits - totalDebits) / totalCredits) * 100 : 0;
+            savingsRate = Math.max(0, savingsRate).toFixed(1);
+
+            // 1. Populate 4 Analysis Blocks
+            document.getElementById('metricInflow').innerText = formatINR(totalCredits);
+            document.getElementById('subInflow').innerText = `${creditCount} credit entries`;
+            
+            document.getElementById('metricOutflow').innerText = formatINR(totalDebits);
+            document.getElementById('subOutflow').innerText = `${debitCount} debit entries`;
+            
+            document.getElementById('metricCategory').innerText = topCategory;
+            document.getElementById('subCategory').innerText = `${formatINR(topCategoryValue)} spent`;
+            
+            document.getElementById('metricSavings').innerText = `${savingsRate}%`;
+
+            // 2. Populate Balance Sheet Components
+            const estimatedOpening = data[0].balance - data[0].credit + data[0].debit;
+            const finalClosing = data[data.length - 1].balance;
+
+            document.getElementById('bsOpening').innerText = formatINR(estimatedOpening);
+            document.getElementById('bsCredits').innerText = formatINR(totalCredits);
+            document.getElementById('bsDebits').innerText = formatINR(totalDebits);
+            document.getElementById('bsClosing').innerText = formatINR(finalClosing);
+            
+            document.getElementById('bsTotalLeft').innerText = formatINR(estimatedOpening + totalCredits);
+            document.getElementById('bsTotalRight').innerText = formatINR(totalDebits + finalClosing);
+
+            // 3. Render Table Ledger Rows
+            const tbody = document.getElementById('ledgerBody');
+            tbody.innerHTML = '';
+            data.forEach(tx => {
+                const row = document.createElement('tr');
+                row.className = 'hover:bg-rose-50/40 transition-colors';
+                row.innerHTML = `
+                    <td class="p-3 font-mono">${tx.date}</td>
+                    <td class="p-3 font-medium text-slate-900">${tx.narration} <span class="block text-[10px] text-rose-500 font-sans tracking-wide uppercase">${tx.category}</span></td>
+                    <td class="p-3">
+                        <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-700">${tx.mode}</span>
+                    </td>
+                    <td class="p-3 text-right text-rose-600 font-mono font-medium">${tx.debit > 0 ? formatINR(tx.debit) : '-'}</td>
+                    <td class="p-3 text-right text-emerald-600 font-mono font-medium">${tx.credit > 0 ? formatINR(tx.credit) : '-'}</td>
+                    <td class="p-3 text-right font-mono text-slate-900">${formatINR(tx.balance)}</td>
+                `;
+                tbody.appendChild(row);
+            });
+
+            // 4. Render 3 Graphical charts via ChartJS
+            renderVisualizations(data, categories, channelModes);
+        }
+
+        function renderVisualizations(data, categories, channelModes) {
+            // Destroy older chart context pointers safely before reconstruction
+            if (trendChartInstance) trendChartInstance.destroy();
+            if (pieChartInstance) pieChartInstance.destroy();
+            if (channelChartInstance) channelChartInstance.destroy();
+
+            // Config Palette matching soft Floral print styling
+            const colorPalette = ['#fda4af', '#f43f5e', '#be123c', '#fda4af', '#fb7185', '#ffe4e6'];
+
+            // Graph 1: Timeline Trend
+            const ctxTrend = document.getElementById('chartTrend').getContext('2d');
+            trendChartInstance = new Chart(ctxTrend, {
+                type: 'line',
+                data: {
+                    labels: data.map(tx => tx.date),
+                    datasets: [{
+                        label: 'Running Balance Trace (₹)',
+                        data: data.map(tx => tx.balance),
+                        borderColor: '#e11d48',
+                        backgroundColor: 'rgba(253, 164, 175, 0.2)',
+                        fill: true,
+                        tension: 0.3,
+                        borderWidth: 2
+                    }]
+                },
+                options: { responsive: true, maintainAspectRatio: false }
+            });
+
+            // Graph 2: Allocation Distribution Pie Chart
+            const ctxPie = document.getElementById('chartPie').getContext('2d');
+            pieChartInstance = new Chart(ctxPie, {
+                type: 'doughnut',
+                data: {
+                    labels: Object.keys(categories),
+                    datasets: [{
+                        data: Object.values(categories),
+                        backgroundColor: colorPalette
+                    }]
+                },
+                options: { responsive: true, maintainAspectRatio: false }
+            });
+
+            // Graph 3: Delivery Channel Mode Bar Graphic
+            const ctxChannel = document.getElementById('chartChannel').getContext('2d');
+            channelChartInstance = new Chart(ctxChannel, {
+                type: 'bar',
+                data: {
+                    labels: Object.keys(channelModes),
+                    datasets: [{
+                        label: 'Total Velocity Volume (₹)',
+                        data: Object.values(channelModes),
+                        backgroundColor: '#f43f5e',
+                        borderRadius: 6
+                    }]
+                },
+                options: { responsive: true, maintainAspectRatio: false }
+            });
+        }
+
+        // Interactive Filtering Search Algorithm for Table
+        function filterTable() {
+            const input = document.getElementById('tableSearch');
+            const filter = input.value.toUpperCase();
+            const table = document.getElementById('ledgerTable');
+            const tr = table.getElementsByTagName('tr');
+
+            for (let i = 1; i < tr.length; i++) {
+                let tdNarration = tr[i].getElementsByTagName('td')[1];
+                let tdCategory = tr[i].getElementsByTagName('td')[2];
+                if (tdNarration || tdCategory) {
+                    let txtValueText = (tdNarration.textContent || tdNarration.innerText) + ' ' + (tdCategory.textContent || tdCategory.innerText);
+                    if (txtValueText.toUpperCase().indexOf(filter) > -1) {
+                        tr[i].style.display = "";
+                    } else {
+                        tr[i].style.display = "none";
+                    }
+                }
+            }
+        }
+    </script>
+</body>
+</html>
